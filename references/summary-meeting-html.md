@@ -13,21 +13,21 @@ The brief must work at three reading depths: a one-minute reader can rely on the
 
 ## Grounding
 
-- Read the complete supplied transcript before drafting. Continue with host read offsets/chunks through any truncation (including Pi read output). Preserve speaker names, timestamps, and uncertainty.
-- For transcripts longer than 20 minutes or 12,000 characters, read chronological chunks with explicit boundaries. Use 60-120 seconds of overlap at every boundary; record each chunk's first and last timestamp and note any topic that continues across it.
+- Process every recording and transcript in full before drafting. Use native media directly. When timestamps are unavailable, use ordered chapter labels and disclose the limitation instead of estimating times. Apply timing requirements below only where supported by the source. Continue with host read offsets/chunks through any truncation (including Pi read output). Preserve speaker names, timestamps, and uncertainty.
+- For recordings or transcripts longer than 20 minutes or 12,000 characters, read chronological chunks with explicit boundaries. Where supported, use 60-120 seconds of overlap at each boundary and deduplicate repeated content; record each chunk's first and last timestamp and note any topic that continues across it.
 - Synthesize chapters by topic, decision, experiment, or shift in reasoning. A read boundary is never by itself a chapter boundary. Resolve overlap before writing so an argument is not split or repeated.
 - Before delivery, identify the source's final timestamp and verify that the final chronological chapter reaches it. Do not state a shorter meeting duration because a read was truncated.
 - Do not fabricate decisions, owners, deadlines, experiments, or causal claims. Clearly distinguish confirmed outcomes from proposals, hypotheses, and unresolved questions.
 
 ## Detail Mode
 
-Use detailed mode by default for transcripts longer than 20 minutes. In this mode, retain the reasoning path for each substantive theme: its context, competing positions, evidence or examples, disagreement, current status, and unresolved questions. Add timestamp anchors for consequential claims, proposals, and commitments.
+Use detailed mode by default for meetings longer than 20 minutes. In this mode, retain the reasoning path for each substantive theme: its context, competing positions, evidence or examples, disagreement, current status, and unresolved questions. Add timestamp anchors for consequential claims, proposals, and commitments.
 
 Do not make a long meeting a flat list or a chronological transcript rewrite. Form semantic chapters first, then synthesize across them. Do not pad with restated conclusions.
 
 ## Deliverable
 
-Write `<transcript-stem>-summary.html` in the chosen user output directory, next to the input transcript if no other location is requested; never default to the skill installation directory. Resolve supplied input/output paths against the invoking session's working directory before any optional directory change. Use UTF-8 and include all CSS in the file. The document must work by opening it directly in a browser: no server, CDN, external font, image, JavaScript package, or network request.
+Write `<input-stem>-summary.html` in the chosen user output directory, next to the original input if no other location is requested; never default to the skill installation directory. Resolve supplied input/output paths against the invoking session's working directory before any optional directory change. Use UTF-8 and include all CSS in the file. The document must work by opening it directly in a browser: no server, CDN, external font, image, JavaScript package, or network request.
 
 Read [examples/transcript-summary-sketch.html](../examples/transcript-summary-sketch.html) before writing output and match its appearance as closely as possible. When the meeting has more content or discussion themes, extend its colors and sections while preserving the same visual style.
 

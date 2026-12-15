@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Detect meeting input types and prepare one normalized transcript."""
+"""Detect meeting input types and route media to the host or explicitly requested ASR."""
 from __future__ import annotations
 
 import argparse
@@ -54,9 +54,17 @@ def transcribe(path: Path, output_dir: Path, index: int, language: str, api_key_
         return result.read_text(encoding="utf-8").strip()
 
 
-def prepare(inputs: list[Path], output_dir: Path, language: str, api_key_env: str) -> dict[str, object]:
-    output_dir.mkdir(parents=True, exist_ok=True)
+def prepare(inputs: list[Path], output_dir: Path, language: str, api_key_env: str, *, use_bailian: bool = False) -> dict[str, object]:
     kinds = [detect_kind(path) for path in inputs]
+    sources = {"source_files": [str(path) for path in inputs], "input_kinds": kinds}
+    if "audio" in kinds and not use_bailian:
+        # The host consumes the originals in order, including any accompanying notes.
+        for path in inputs:
+            if not path.is_file() or not path.stat().st_size:
+                raise RuntimeError(f"Missing or empty input: {path}")
+        return {**sources, "transcript_path": None, "used_bailian": False}
+
+    output_dir.mkdir(parents=True, exist_ok=True)
     sections: list[str] = ["# Prepared Meeting Transcript", ""]
     used_bailian = False
     for index, (path, kind) in enumerate(zip(inputs, kinds), start=1):
@@ -73,13 +81,14 @@ def prepare(inputs: list[Path], output_dir: Path, language: str, api_key_env: st
             sections.extend([f"## Part {index}: {path.name}", "", content, ""])
     transcript_path = output_dir / "meeting-transcript.md"
     transcript_path.write_text("\n".join(sections).rstrip() + "\n", encoding="utf-8")
-    return {"transcript_path": str(transcript_path), "source_files": [str(path) for path in inputs], "input_kinds": kinds, "used_bailian": used_bailian}
+    return {**sources, "transcript_path": str(transcript_path), "used_bailian": used_bailian}
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Detect text or audio meeting inputs and prepare a normalized transcript.")
     parser.add_argument("--input", action="append", dest="inputs", required=True, help="Meeting text or audio path. Repeat for multiple files.")
     parser.add_argument("--output-dir", required=True, help="Directory for the prepared transcript.")
+    parser.add_argument("--use-bailian", action="store_true", help="Upload media to Alibaba Cloud for transcription. By default return original media paths for the current host.")
     parser.add_argument("--language", default="auto", help="ASR language hints, for example en,zh; use auto for detection.")
     parser.add_argument("--api-key-env", default="DASHSCOPE_API_KEY", help="Environment variable containing the ASR API key.")
     return parser
@@ -92,7 +101,7 @@ def main(argv: list[str] | None = None) -> int:
     if missing:
         raise RuntimeError("Input files not found:\n" + "\n".join(missing))
     output_dir = Path(args.output_dir).expanduser().resolve()
-    manifest = prepare(inputs, output_dir, args.language, args.api_key_env)
+    manifest = prepare(inputs, output_dir, args.language, args.api_key_env, use_bailian=args.use_bailian)
     print(json.dumps(manifest, ensure_ascii=False))
     return 0
 

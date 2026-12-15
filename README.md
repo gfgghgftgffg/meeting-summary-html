@@ -1,19 +1,12 @@
 # Meeting Summary HTML
 
-A host-neutral skill for turning a meeting transcript, text file, or local audio/video file into a grounded, self-contained HTML meeting brief. It works with Pi, Codex, Claude, or another agent with native read/write tools and, when preparation is needed, a local Python interpreter. The invoking agent performs the transcript reading, analysis, and HTML authoring in its current session; no external agent CLI or summarization model switch is required.
+A host-neutral skill for turning a meeting transcript, text file, or local audio/video file into a grounded, self-contained HTML meeting brief. It works with Pi, Codex, Claude, or another agent with native read/write tools and, when preparation is needed, a local Python interpreter. The invoking agent processes the sources, analyzes the meeting and writes the HTML in its current session; no external agent CLI or summarization model switch is required.
 
 ![Rendered HTML meeting brief preview](docs/preview.png)
 
 ## What It Does
 
-The skill routes inputs automatically:
-
-1. Text-like inputs are read directly. No ASR call is made.
-2. Audio and video inputs are sent to Alibaba Cloud Model Studio only when transcription is needed.
-3. Mixed input lists are supported; only media files are transcribed.
-4. The prepared transcript is passed through the original long-form HTML meeting-summary workflow.
-
-This means users do not need to operate a separate CLI or manually decide whether Bailian is required. The CLI-compatible Python files remain as implementation helpers, but the main interface is the skill workflow.
+Read transcripts and listen to recordings directly in the current session. Mixed inputs retain their original order. Native processing needs no Python, intermediate transcript or separate ASR key. The host must be able to send the actual recording to the selected model. Support depends on the client, provider, format and recording length.
 
 ## Supported Inputs
 
@@ -25,7 +18,7 @@ Text-like files:
 - VTT subtitles
 - JSON transcripts
 
-Media files:
+Media extensions recognized by the optional helper (native support varies):
 
 - AAC, AMR, AVI, FLAC, FLV
 - M4A, MKV, MOV, MP3, MP4, MPEG
@@ -51,19 +44,9 @@ Pi does not need Codex installed. Pi uses `SKILL.md`; `agents/openai.yaml` is op
 
 Resolve bundled scripts, references, and examples from the directory containing **the loaded SKILL.md**, not the shell working directory or a hard-coded installation path. Resolve supplied input/output paths against the invoking session's working directory before any optional directory change. Choose a user output directory (beside the input if unspecified), never the skill installation directory.
 
-When normalization or media transcription is needed, run the bundled preparation helper:
+Attach the recording or use a host tool that passes media to the model. If the host cannot access the recording, supply a supported attachment, shorter segments or a transcript. The skill never automatically falls back to a cloud transcription service.
 
-~~~text
-"<python-interpreter>" "<skill-directory>/scripts/prepare_meeting_input.py" --input "<absolute-input-path>" --output-dir "<absolute-user-output-directory>"
-~~~
-
-Substitute quoted absolute paths for these placeholders and select an available interpreter (`python3` where appropriate). Use the host shell's quoted-executable syntax; PowerShell requires a leading `&`. Repeat --input for multiple files. The helper prints a JSON manifest with the normalized transcript path, source files, detected input kinds, and whether Alibaba Cloud ASR was used. Text may instead be read directly.
-
-The helper prepares transcripts only. Its sole existing subprocess uses `sys.executable`, the selected Python interpreter, to invoke the bundled `bailian_meeting_minutes.py` for media ASR. Its only fixed model, `qwen-audio-3.0-asr-flash-filetrans`, is for ASR, not summarization. There is no text-generation API or agent CLI call.
-
-The current agent then reads the complete transcript and generates the HTML brief using `references/summary-meeting-html.md` resolved from the loaded skill directory. Continue with host read offsets/chunks until the entire transcript is read (Pi read output can truncate). The original visual reference is preserved at `references/transcript-summary-sketch.html`; the reference's `../examples/transcript-summary-sketch.html` link remains relative to that reference document.
-
-Do not launch `codex exec`, `claude`, `pi`, or another external agent/LLM CLI, hard-code a summarization model/provider, or use environment detection to reconstruct the parent's session/provider. File generation remains the invoking agent's job, not the CLI helper's.
+Follow [references/summary-meeting-html.md](references/summary-meeting-html.md) after processing all sources. Keep the current model and host session throughout.
 
 ## Generated Brief Structure
 
@@ -81,25 +64,17 @@ It also preserves timestamp anchors, mobile fallback, print styles, source groun
 
 ## Authentication
 
-The API key is not stored in the skill or in any source file. `scripts/bailian_meeting_minutes.py` reads it from the environment variable `DASHSCOPE_API_KEY` by default. Only media input requires this key; text-only input does not call ASR and does not need credentials. Store it in an environment variable and never commit it:
+Native processing follows the current provider's data policy. Only the optional Alibaba Cloud transcription path needs DASHSCOPE_API_KEY.
 
-macOS/Linux:
+## Optional helper and privacy
 
 ~~~sh
-export DASHSCOPE_API_KEY="your-api-key"
+python scripts/prepare_meeting_input.py --input meeting.m4a --output-dir ./out
 ~~~
 
-Windows PowerShell:
+Repeat --input to preserve source order. For media or mixed inputs the helper returns source_files and input_kinds with transcript_path set to null. The host must open the originals. Text-only runs still produce meeting-transcript.md.
 
-~~~powershell
-$env:DASHSCOPE_API_KEY = "your-api-key"
-~~~
-
-Use --api-key-env to select another variable name. Text-only inputs do not require this variable.
-
-## Privacy
-
-Audio and video files are uploaded to Alibaba Cloud temporary storage for ASR. Check the provider retention and processing terms before using this skill with sensitive meetings. Text-only inputs remain local during preparation. Revoke any API key that has ever been exposed in source code or chat history.
+Add --use-bailian only to explicitly upload media to Alibaba Cloud temporary storage for transcription. Review retention terms first. Set DASHSCOPE_API_KEY in the environment or use --api-key-env to select a variable. Never commit keys. Text files are never sent to ASR.
 
 ## Development
 
@@ -110,7 +85,7 @@ cd "<skill-directory>"
 "<python-interpreter>" -m unittest discover -s "<skill-directory>/tests" -v
 ~~~
 
-Verification checklist: resolve bundled paths from an unrelated working directory; confirm text preparation works offline without credentials; verify Python sources remain unchanged and the installed/documentation copies stay synchronized. No model or ASR endpoint call is needed for these checks.
+Verification checklist: resolve bundled paths from an unrelated working directory; confirm text preparation works offline without credentials; verify native routing skips ASR and the installed/documentation copies stay synchronized. No model or ASR endpoint call is needed for these checks.
 
 The example page can be opened directly as `index.html`, resolved from the loaded skill directory.
 
